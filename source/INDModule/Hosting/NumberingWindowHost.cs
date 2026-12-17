@@ -49,8 +49,16 @@ public sealed class NumberingWindowHost(Func<Window> createWindow, IAppLogger lo
             }
 
             Exception? startupError = null;
-            using var started = new ManualResetEventSlim(false);
-            var thread = new Thread(() => RunWindowThread(started, error => startupError = error))
+            // TaskCompletionSource is not IDisposable, so the UI thread can signal after a timeout
+            // without AccessToDisposedClosure on a ManualResetEventSlim owned by this method.
+            var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var thread = new Thread(() => RunWindowThread(
+                () => started.TrySetResult(),
+                error =>
+                {
+                    startupError = error;
+                    started.TrySetResult();
+                }))
             {
                 Name = "IND Numbering UI",
                 IsBackground = true
@@ -58,7 +66,7 @@ public sealed class NumberingWindowHost(Func<Window> createWindow, IAppLogger lo
             thread.SetApartmentState(ApartmentState.STA);
             thread.Start();
 
-            if (!started.Wait(StartupTimeout)) throw new InvalidOperationException("The numbering window did not start in time.");
+            if (!started.Task.Wait(StartupTimeout)) throw new InvalidOperationException("The numbering window did not start in time.");
             if (startupError is not null) throw new InvalidOperationException("Cannot create the numbering window.", startupError);
         }
     }
@@ -90,7 +98,7 @@ public sealed class NumberingWindowHost(Func<Window> createWindow, IAppLogger lo
         }
     }
 
-    private void RunWindowThread(ManualResetEventSlim started, Action<Exception> reportStartupError)
+    private void RunWindowThread(Action signalStarted, Action<Exception> reportStartupError)
     {
         var dispatcher = Dispatcher.CurrentDispatcher;
         SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(dispatcher));
@@ -108,14 +116,13 @@ public sealed class NumberingWindowHost(Func<Window> createWindow, IAppLogger lo
             }
 
             window.Show();
-            started.Set();
+            signalStarted();
             Dispatcher.Run();
         }
         catch (Exception exception)
         {
             logger.Error("The numbering window thread failed.", exception);
             reportStartupError(exception);
-            started.Set();
         }
         finally
         {
