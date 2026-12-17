@@ -96,7 +96,9 @@ public sealed partial class NumberingViewModel : ObservableObject, IDisposable
     [ObservableProperty] private int _totalCount;
     [ObservableProperty] private int _scopeCount;
     [ObservableProperty] private int _changeCount;
-    [ObservableProperty] private int _conflictCount;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasConflicts))]
+    private int _conflictCount;
     [ObservableProperty] private int _selectedInModelCount;
 
     [ObservableProperty]
@@ -155,6 +157,11 @@ public sealed partial class NumberingViewModel : ObservableObject, IDisposable
     ///     Gets a value indicating whether the template has errors.
     /// </summary>
     public bool HasTemplateError => TemplateError is not null;
+
+    /// <summary>
+    ///     Gets a value indicating whether some new numbers conflict with other elements.
+    /// </summary>
+    public bool HasConflicts => ConflictCount > 0;
 
     /// <summary>
     ///     Gets or sets a value indicating whether the elements visible in the table are numbered.

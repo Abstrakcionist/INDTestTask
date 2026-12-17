@@ -1,0 +1,301 @@
+<Window
+    x:Class="INDModule.Views.NumberingView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:viewModels="clr-namespace:INDModule.Presentation.ViewModels;assembly=INDModule.Presentation"
+    xmlns:converters="clr-namespace:INDModule.Views.Converters"
+    mc:Ignorable="d"
+    d:DataContext="{d:DesignInstance viewModels:NumberingViewModel}"
+    Title="Нумерация элементов"
+    Width="1040"
+    Height="720"
+    MinWidth="780"
+    MinHeight="520"
+    WindowStartupLocation="CenterScreen"
+    ShowInTaskbar="True"
+    FontFamily="Segoe UI"
+    FontSize="12"
+    UseLayoutRounding="True"
+    TextOptions.TextFormattingMode="Display">
+
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BooleanToVisibility" />
+        <converters:NullToVisibilityConverter x:Key="NullToVisibility" />
+
+        <SolidColorBrush x:Key="ErrorBrush" Color="#C62828" />
+        <SolidColorBrush x:Key="WarningBrush" Color="#8A5A00" />
+        <SolidColorBrush x:Key="ConflictRowBrush" Color="#FDECEA" />
+        <SolidColorBrush x:Key="MutedBrush" Color="#6B6B6B" />
+
+        <Style x:Key="FieldLabel" TargetType="TextBlock">
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Margin" Value="0,0,8,0" />
+        </Style>
+
+        <Style x:Key="Hint" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource MutedBrush}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Margin" Value="0,4,0,0" />
+        </Style>
+
+        <Style x:Key="ErrorText" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource ErrorBrush}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Margin" Value="0,4,0,0" />
+        </Style>
+
+        <Style x:Key="WarningText" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource WarningBrush}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Margin" Value="0,4,0,0" />
+        </Style>
+
+        <Style x:Key="Banner" TargetType="Border">
+            <Setter Property="Background" Value="#FFF4E5" />
+            <Setter Property="BorderBrush" Value="#F0C36D" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="10,6" />
+            <Setter Property="Margin" Value="0,8,0,0" />
+        </Style>
+
+        <Style TargetType="Button">
+            <Setter Property="Padding" Value="12,4" />
+            <Setter Property="MinWidth" Value="90" />
+        </Style>
+
+        <Style TargetType="TextBox">
+            <Setter Property="Padding" Value="3,2" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+    </Window.Resources>
+
+    <DockPanel Margin="12">
+
+        <!-- Category and document -->
+        <Grid DockPanel.Dock="Top">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="200" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <TextBlock Grid.Column="0" Style="{StaticResource FieldLabel}" Text="Категория" />
+            <ComboBox
+                Grid.Column="1"
+                ItemsSource="{Binding Categories}"
+                SelectedItem="{Binding SelectedCategory}"
+                DisplayMemberPath="DisplayName" />
+            <TextBlock Grid.Column="2" Margin="8,0,0,0" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}">
+                <Run Text="параметр «" /><Run Text="{Binding SelectedCategory.ParameterName, Mode=OneWay}" /><Run Text="»" />
+            </TextBlock>
+            <TextBlock
+                Grid.Column="3"
+                Margin="16,0"
+                VerticalAlignment="Center"
+                TextTrimming="CharacterEllipsis"
+                ToolTip="{Binding DocumentTitle}">
+                <Run Text="Документ: " Foreground="{StaticResource MutedBrush}" /><Run Text="{Binding DocumentTitle, Mode=OneWay}" FontWeight="SemiBold" />
+            </TextBlock>
+            <CheckBox
+                Grid.Column="4"
+                Margin="0,0,12,0"
+                VerticalAlignment="Center"
+                Content="Поверх других окон"
+                IsChecked="{Binding Topmost, RelativeSource={RelativeSource AncestorType=Window}}" />
+            <Button Grid.Column="5" Content="Обновить" Command="{Binding ReloadCommand}" ToolTip="Перечитать элементы из модели" />
+        </Grid>
+
+        <!-- Banners -->
+        <Border DockPanel.Dock="Top" Style="{StaticResource Banner}" Visibility="{Binding DocumentWarning, Converter={StaticResource NullToVisibility}}">
+            <TextBlock Text="{Binding DocumentWarning}" TextWrapping="Wrap" />
+        </Border>
+
+        <Border DockPanel.Dock="Top" Style="{StaticResource Banner}" Visibility="{Binding IsModelChanged, Converter={StaticResource BooleanToVisibility}}">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Content="Обновить" Command="{Binding ReloadCommand}" />
+                <TextBlock VerticalAlignment="Center" TextWrapping="Wrap"
+                           Text="Модель изменилась после загрузки таблицы. Обновите данные, чтобы увидеть актуальные номера и конфликты." />
+            </DockPanel>
+        </Border>
+
+        <!-- Numbering settings -->
+        <GroupBox DockPanel.Dock="Top" Margin="0,10,0,0" Padding="8" Header="Нумерация">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <TextBlock Grid.Row="0" Grid.Column="0" Style="{StaticResource FieldLabel}" Text="Шаблон" />
+                <StackPanel Grid.Row="0" Grid.Column="1">
+                    <TextBox Text="{Binding TemplateText, UpdateSourceTrigger=PropertyChanged}" FontFamily="Consolas" FontSize="13">
+                        <TextBox.Style>
+                            <Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding HasTemplateError}" Value="True">
+                                        <Setter Property="BorderBrush" Value="{StaticResource ErrorBrush}" />
+                                        <Setter Property="BorderThickness" Value="1.5" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBox.Style>
+                    </TextBox>
+                    <TextBlock Style="{StaticResource Hint}"
+                               Text="{}{Уровень} — имя уровня, {N} — порядковый номер, {N:000} — номер с ведущими нулями. Остальной текст копируется как есть; {{ и }} — фигурные скобки." />
+                    <TextBlock Style="{StaticResource ErrorText}" Text="{Binding TemplateError}"
+                               Visibility="{Binding TemplateError, Converter={StaticResource NullToVisibility}}" />
+                    <TextBlock Style="{StaticResource WarningText}" Text="{Binding TemplateWarning}"
+                               Visibility="{Binding TemplateWarning, Converter={StaticResource NullToVisibility}}" />
+                </StackPanel>
+
+                <TextBlock Grid.Row="1" Grid.Column="0" Margin="0,10,8,0" Style="{StaticResource FieldLabel}" Text="Порядок" />
+                <WrapPanel Grid.Row="1" Grid.Column="1" Margin="0,10,0,0">
+                    <ComboBox Width="290" ItemsSource="{Binding OrderingOptions}" SelectedItem="{Binding SelectedOrdering}" DisplayMemberPath="Title" />
+                    <TextBlock Margin="16,0,8,0" Style="{StaticResource FieldLabel}" Text="Допуск ряда, мм"
+                               ToolTip="Элементы, чьи точки отличаются поперёк ряда не больше допуска, считаются одним рядом" />
+                    <TextBox Width="70" Text="{Binding ToleranceText, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBlock Margin="16,0,8,0" Style="{StaticResource FieldLabel}" Text="Начальный номер" />
+                    <TextBox Width="60" Text="{Binding StartNumberText, UpdateSourceTrigger=PropertyChanged}" />
+                </WrapPanel>
+                <TextBlock Grid.Row="2" Grid.Column="1" Style="{StaticResource ErrorText}" Text="{Binding InputError}"
+                           Visibility="{Binding InputError, Converter={StaticResource NullToVisibility}}" />
+
+                <TextBlock Grid.Row="3" Grid.Column="0" Margin="0,10,8,0" Style="{StaticResource FieldLabel}" Text="Охват" />
+                <WrapPanel Grid.Row="3" Grid.Column="1" Margin="0,10,0,0">
+                    <RadioButton VerticalAlignment="Center" GroupName="Scope" Content="Элементы, видимые в таблице" IsChecked="{Binding IsVisibleScope}" />
+                    <RadioButton Margin="16,0,0,0" VerticalAlignment="Center" GroupName="Scope" Content="Только выбранные в модели"
+                                 IsChecked="{Binding IsSelectionScope}" />
+                    <Button Margin="8,0,0,0" Content="Взять выбор" Command="{Binding RefreshSelectionCommand}"
+                            ToolTip="Прочитать текущий выбор элементов в Revit" />
+                    <TextBlock Margin="8,0,0,0" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}">
+                        <Run Text="выбрано: " /><Run Text="{Binding SelectedInModelCount, Mode=OneWay, StringFormat=N0}" />
+                    </TextBlock>
+                    <TextBlock Margin="16,0,0,0" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}"
+                               Text="Счётчик начинается заново на каждом уровне." />
+                </WrapPanel>
+
+                <TextBlock Grid.Row="4" Grid.Column="0" Margin="0,10,8,0" Style="{StaticResource FieldLabel}" Text="Конфликты" />
+                <StackPanel Grid.Row="4" Grid.Column="1" Margin="0,10,0,0" Orientation="Horizontal">
+                    <ComboBox Width="290" ItemsSource="{Binding ConflictPolicyOptions}" SelectedItem="{Binding SelectedConflictPolicy}"
+                              DisplayMemberPath="Title" />
+                    <TextBlock Margin="12,0,0,0" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}"
+                               Text="Конфликт — новый номер уже есть у другого элемента категории вне охвата или повторяется в охвате." />
+                </StackPanel>
+            </Grid>
+        </GroupBox>
+
+        <!-- Footer -->
+        <Grid DockPanel.Dock="Bottom" Margin="0,10,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                <TextBlock>
+                    <Run Text="В охвате: " /><Run Text="{Binding ScopeCount, Mode=OneWay, StringFormat=N0}" FontWeight="SemiBold" />
+                    <Run Text="   Изменится: " /><Run Text="{Binding ChangeCount, Mode=OneWay, StringFormat=N0}" FontWeight="SemiBold" />
+                    <Run Text="   Конфликтов: " /><Run Text="{Binding ConflictCount, Mode=OneWay, StringFormat=N0}" FontWeight="SemiBold">
+                        <Run.Style>
+                            <Style TargetType="Run">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding HasConflicts}" Value="True">
+                                        <Setter Property="Foreground" Value="{StaticResource ErrorBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Run.Style>
+                    </Run>
+                </TextBlock>
+                <TextBlock Margin="0,2,0,0" Foreground="{StaticResource MutedBrush}" Text="{Binding StatusText}" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+
+            <ProgressBar
+                Grid.Column="1"
+                Width="180"
+                Height="12"
+                Margin="12,0"
+                Minimum="0"
+                Maximum="1"
+                Value="{Binding ProgressValue, Mode=OneWay}"
+                IsIndeterminate="{Binding IsProgressIndeterminate}"
+                Visibility="{Binding IsBusy, Converter={StaticResource BooleanToVisibility}}" />
+
+            <Button Grid.Column="2" MinWidth="130" Padding="16,6" Content="Применить" FontWeight="SemiBold" Command="{Binding ApplyCommand}"
+                    ToolTip="Записать новые номера в модель одним шагом отмены" />
+        </Grid>
+
+        <!-- Search -->
+        <DockPanel DockPanel.Dock="Top" Margin="0,10,0,6">
+            <TextBlock DockPanel.Dock="Left" Style="{StaticResource FieldLabel}" Text="Поиск" />
+            <TextBlock DockPanel.Dock="Right" Margin="12,0,0,0" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}">
+                <Run Text="показано " /><Run Text="{Binding VisibleRows.Count, Mode=OneWay, StringFormat=N0}" />
+                <Run Text="из" /><Run Text="{Binding TotalCount, Mode=OneWay, StringFormat=N0}" />
+            </TextBlock>
+            <TextBox x:Name="SearchBox" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                     ToolTip="Поиск по ElementId, имени, уровню и текущему значению без учёта регистра" />
+        </DockPanel>
+
+        <!-- Elements -->
+        <DataGrid
+            ItemsSource="{Binding VisibleRows}"
+            AutoGenerateColumns="False"
+            IsReadOnly="True"
+            CanUserAddRows="False"
+            CanUserDeleteRows="False"
+            CanUserResizeRows="False"
+            SelectionMode="Extended"
+            HeadersVisibility="Column"
+            GridLinesVisibility="Horizontal"
+            HorizontalGridLinesBrush="#E6E6E6"
+            BorderBrush="#CFCFCF"
+            Background="White"
+            RowHeight="24"
+            EnableRowVirtualization="True"
+            EnableColumnVirtualization="True"
+            VirtualizingPanel.IsVirtualizing="True"
+            VirtualizingPanel.VirtualizationMode="Recycling"
+            ScrollViewer.CanContentScroll="True">
+            <DataGrid.RowStyle>
+                <Style TargetType="DataGridRow">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsInScope}" Value="False">
+                            <Setter Property="Foreground" Value="{StaticResource MutedBrush}" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding HasConflict}" Value="True">
+                            <Setter Property="Background" Value="{StaticResource ConflictRowBrush}" />
+                            <Setter Property="ToolTip" Value="{Binding ConflictDescription}" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </DataGrid.RowStyle>
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="ElementId" Width="90" Binding="{Binding Id, Mode=OneTime}" />
+                <DataGridTextColumn Header="Имя" Width="2*" Binding="{Binding Name, Mode=OneTime}" />
+                <DataGridTextColumn Header="Уровень" Width="*" Binding="{Binding LevelName, Mode=OneTime}" />
+                <DataGridTextColumn Header="Текущее значение" Width="*" Binding="{Binding CurrentValue, Mode=OneTime}" />
+                <DataGridTextColumn Header="Новое значение" Width="*" Binding="{Binding NewValue, Mode=OneWay}">
+                    <DataGridTextColumn.ElementStyle>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="FontWeight" Value="SemiBold" />
+                        </Style>
+                    </DataGridTextColumn.ElementStyle>
+                </DataGridTextColumn>
+                <DataGridTextColumn Header="Состояние" Width="110" Binding="{Binding State, Mode=OneWay}" />
+            </DataGrid.Columns>
+        </DataGrid>
+    </DockPanel>
+</Window>
