@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>netstandard2.0</TargetFramework>
+        <LangVersion>latest</LangVersion>
+        <Nullable>enable</Nullable>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <RootNamespace>INDModule.Core</RootNamespace>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <!-- Development Dependencies -->
+        <PackageReference Include="Polyfill" Version="11.4.5" PrivateAssets="all"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="INDModule.Core.Tests"/>
+    </ItemGroup>
+
+</Project>
