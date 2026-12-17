@@ -15,6 +15,7 @@
 
     <ItemGroup>
         <ProjectReference Include="..\..\source\INDModule.Core\INDModule.Core.csproj"/>
+        <ProjectReference Include="..\..\source\INDModule.Presentation\INDModule.Presentation.csproj"/>
     </ItemGroup>
 
 </Project>

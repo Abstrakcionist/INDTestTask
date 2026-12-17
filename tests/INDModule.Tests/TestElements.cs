@@ -1,6 +1,6 @@
 using INDModule.Core.Elements;
 
-namespace INDModule.Core.Tests;
+namespace INDModule.Tests;
 
 internal static class TestElements
 {

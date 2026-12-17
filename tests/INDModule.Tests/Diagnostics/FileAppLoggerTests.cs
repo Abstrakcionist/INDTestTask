@@ -1,6 +1,6 @@
 using INDModule.Core.Diagnostics;
 
-namespace INDModule.Core.Tests.Diagnostics;
+namespace INDModule.Tests.Diagnostics;
 
 public sealed class FileAppLoggerTests
 {

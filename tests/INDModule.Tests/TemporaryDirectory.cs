@@ -1,4 +1,4 @@
-namespace INDModule.Core.Tests;
+namespace INDModule.Tests;
 
 internal sealed class TemporaryDirectory : IDisposable
 {

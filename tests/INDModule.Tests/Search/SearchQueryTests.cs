@@ -1,6 +1,6 @@
 using INDModule.Core.Search;
 
-namespace INDModule.Core.Tests.Search;
+namespace INDModule.Tests.Search;
 
 public sealed class SearchQueryTests
 {

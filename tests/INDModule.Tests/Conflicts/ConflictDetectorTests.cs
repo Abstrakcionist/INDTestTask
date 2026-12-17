@@ -1,7 +1,7 @@
 using INDModule.Core.Conflicts;
 using INDModule.Core.Numbering;
 
-namespace INDModule.Core.Tests.Conflicts;
+namespace INDModule.Tests.Conflicts;
 
 public sealed class ConflictDetectorTests
 {

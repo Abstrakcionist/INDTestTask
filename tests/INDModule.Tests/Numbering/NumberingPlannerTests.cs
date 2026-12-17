@@ -2,9 +2,9 @@ using INDModule.Core.Elements;
 using INDModule.Core.Numbering;
 using INDModule.Core.Ordering;
 using INDModule.Core.Templates;
-using static INDModule.Core.Tests.TestElements;
+using static INDModule.Tests.TestElements;
 
-namespace INDModule.Core.Tests.Numbering;
+namespace INDModule.Tests.Numbering;
 
 public sealed class NumberingPlannerTests
 {

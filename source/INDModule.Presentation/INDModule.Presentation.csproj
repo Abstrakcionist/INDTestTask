@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>netstandard2.0</TargetFramework>
+        <LangVersion>latest</LangVersion>
+        <Nullable>enable</Nullable>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <RootNamespace>INDModule.Presentation</RootNamespace>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <!-- MVVM -->
+        <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2"/>
+
+        <!-- Development Dependencies -->
+        <PackageReference Include="Polyfill" Version="11.4.5" PrivateAssets="all"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\INDModule.Core\INDModule.Core.csproj"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <Using Include="CommunityToolkit.Mvvm.ComponentModel"/>
+        <Using Include="CommunityToolkit.Mvvm.Input"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="INDModule.Tests"/>
+    </ItemGroup>
+
+</Project>

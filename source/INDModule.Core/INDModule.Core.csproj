@@ -14,7 +14,7 @@
     </ItemGroup>
 
     <ItemGroup>
-        <InternalsVisibleTo Include="INDModule.Core.Tests"/>
+        <InternalsVisibleTo Include="INDModule.Tests"/>
     </ItemGroup>
 
 </Project>

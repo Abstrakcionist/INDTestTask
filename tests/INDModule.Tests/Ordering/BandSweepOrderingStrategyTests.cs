@@ -1,7 +1,7 @@
 using INDModule.Core.Ordering;
-using static INDModule.Core.Tests.TestElements;
+using static INDModule.Tests.TestElements;
 
-namespace INDModule.Core.Tests.Ordering;
+namespace INDModule.Tests.Ordering;
 
 public sealed class BandSweepOrderingStrategyTests
 {

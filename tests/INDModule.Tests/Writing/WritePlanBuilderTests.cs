@@ -2,7 +2,7 @@ using INDModule.Core.Conflicts;
 using INDModule.Core.Numbering;
 using INDModule.Core.Writing;
 
-namespace INDModule.Core.Tests.Writing;
+namespace INDModule.Tests.Writing;
 
 public sealed class WritePlanBuilderTests
 {

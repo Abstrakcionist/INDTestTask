@@ -5,7 +5,7 @@ using INDModule.Core.Settings;
 using INDModule.Core.Settings.Json;
 using INDModule.Core.Writing;
 
-namespace INDModule.Core.Tests.Settings;
+namespace INDModule.Tests.Settings;
 
 public sealed class JsonFileSettingsStoreTests
 {

@@ -1,6 +1,6 @@
 using INDModule.Core.Templates;
 
-namespace INDModule.Core.Tests.Templates;
+namespace INDModule.Tests.Templates;
 
 public sealed class NumberTemplateParserTests
 {
