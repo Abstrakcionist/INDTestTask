@@ -1,0 +1,42 @@
+# Build results
+bin/
+obj/
+output/
+publish/
+artifacts/
+
+# NuGet
+/packages/
+*.nupkg
+*.snupkg
+
+# Test results and coverage
+TestResults/
+*.trx
+*.coverage
+coverage*.xml
+coverage*.json
+
+# JetBrains Rider / ReSharper
+.idea/
+*.sln.iml
+riderModule.iml
+/_ReSharper.Caches/
+*.DotSettings.user
+
+# Visual Studio / VS Code
+.vs/
+.vscode/
+*.user
+*.suo
+*.userprefs
+
+# Logs and temporary files
+*.log
+*.tmp
+*.bak
+
+# Revit backups and local test models
+*.000[0-9].rvt
+*.000[0-9].rfa
+*.rws
