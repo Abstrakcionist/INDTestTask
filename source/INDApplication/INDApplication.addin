@@ -1,0 +1,14 @@
+<RevitAddIns>
+    <AddIn Type="Application">
+        <Name>INDApplication</Name>
+        <Assembly>INDApplication\INDApplication.dll</Assembly>
+        <AddInId>C94622E1-B32F-4C11-9127-57A972443EA9</AddInId>
+        <FullClassName>INDApplication.Application</FullClassName>
+        <VendorId>Development</VendorId>
+        <VendorDescription></VendorDescription>
+    </AddIn>
+    <ManifestSettings>
+        <UseRevitContext>False</UseRevitContext>
+        <ContextName>INDApplication</ContextName>
+    </ManifestSettings>
+</RevitAddIns>

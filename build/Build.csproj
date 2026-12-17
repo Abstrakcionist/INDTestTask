@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <Nullable>enable</Nullable>
+        <OutputType>Exe</OutputType>
+        <LangVersion>latest</LangVersion>
+        <ImplicitUsings>true</ImplicitUsings>
+        <TargetFramework>net11.0</TargetFramework>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Sourcy.DotNet" Version="1.1.1"/>
+        <PackageReference Include="Shouldly" Version="4.3.0"/>
+        <PackageReference Include="ModularPipelines" Version="4.0.0"/>
+        <PackageReference Include="ModularPipelines.Git" Version="4.0.0"/>
+        <PackageReference Include="ModularPipelines.DotNet" Version="4.0.0"/>
+        <PackageReference Include="ModularPipelines.GitHub" Version="4.0.0"/>
+        <PackageReference Include="Microsoft.VisualStudio.SolutionPersistence" Version="1.0.52"/>
+        <PackageReference Include="JetBrains.Annotations" Version="2026.2.0" PrivateAssets="all"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <None Update="appsettings.json" CopyToOutputDirectory="PreserveNewest"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <Compile Include="..\installer\Manifest\*.cs" LinkBase="Installer\Manifest"/>
+    </ItemGroup>
+
+</Project>
