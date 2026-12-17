@@ -1,323 +1,202 @@
-# INDTeskTask
+# Нумерация элементов Revit
 
-Autodesk Revit plugin project organized into a single solution with configurations that target versions 2023 - 2027.
+Плагин для Autodesk Revit: немодальное окно нумерует стены, двери, окна и помещения по шаблону с учётом уровня, пространственного порядка и конфликтов номеров. Одна кодовая база — конфигурации **Debug/Release.R22…R27** (Revit 2022–2027).
 
-## Table of content
+## Содержание
 
-<!-- TOC -->
+- [Сборка, установка и запуск](#сборка-установка-и-запуск)
+- [Архитектура](#архитектура)
+- [Как добавить категорию](#как-добавить-категорию)
+- [Решения: порядок, конфликты, настройки](#решения-порядок-конфликты-настройки)
+- [Проверка и замеры](#проверка-и-замеры)
+- [Ограничения](#ограничения)
+- [Использование ИИ](#использование-ии)
 
-* [Prerequisites](#prerequisites)
-* [Solution Structure](#solution-structure)
-* [Project Structure](#project-structure)
-* [Building](#building)
-    * [Building from the command line](#building-from-the-command-line)
-* [Publishing Releases](#publishing-releases)
-    * [Creating a new Release from the JetBrains Rider](#creating-a-new-release-from-the-jetbrains-rider)
-    * [Creating a new Release from the Terminal](#creating-a-new-release-from-the-terminal)
-    * [Creating a new Release on GitHub](#creating-a-new-release-on-github)
-* [Compiling a solution on GitHub](#compiling-a-solution-on-github)
-* [Conditional compilation for a specific Revit version](#conditional-compilation-for-a-specific-revit-version)
-* [Managing Supported Revit Versions](#managing-supported-revit-versions)
-    * [Solution configurations](#solution-configurations)
-    * [Project configurations](#project-configurations)
-* [API references](#api-references)
-* [Learn More](#learn-more)
+## Сборка, установка и запуск
 
-<!-- TOC -->
+### Требования
 
-## Prerequisites
+- .NET Framework 4.8 (Revit 2022–2024)
+- .NET 8 SDK (Revit 2025–2026 и unit-тесты)
+- .NET 10 SDK (конфигурация R27 / Revit 2027)
+- JetBrains Rider или Visual Studio
+- Установленный Revit нужной версии для запуска плагина
 
-Before you can build this project, you need to install .NET and IDE.
-If you haven't already installed these, you can do so by visiting the following:
+### Сборка из IDE
 
-- [.NET Framework 4.8](https://dotnet.microsoft.com/download/dotnet-framework/net48)
-- [.NET 11](https://dotnet.microsoft.com/en-us/download/dotnet)
-- [JetBrains Rider](https://www.jetbrains.com/rider/) or [Visual Studio](https://visualstudio.microsoft.com/)
+1. Откройте `INDTeskTask.sln`.
+2. Выберите конфигурацию, например `Debug.R22` или `Debug.R25`.
+3. Соберите решение (**Build → Build Solution**).
+4. В **Debug** сборка по умолчанию копирует add-in в `%AppData%\Autodesk\Revit\Addins\<год>\` (`DeployAddin=true`).
+5. Запустите Revit той же версии, откройте модель и на ленте **IND → Нумерация → Нумерация элементов**.
 
-## Solution Structure
+### Сборка из командной строки
 
-| Folder    | Description                                                                |
-|-----------|----------------------------------------------------------------------------|
-| build     | ModularPipelines build system. Used to automate project builds             |
-| installer | Add-in installer, called by the ModularPipelines build                     |
-| source    | Project source code folder. Contains all solution projects                 |
-| tests     | Unit test projects, run by the `test` command of the build                 |
-| output    | Folder of generated files by the build system, such as bundles, installers |
+Сборка без установки в профиль пользователя:
 
-## Project Structure
-
-| Folder      | Description                                                                                                                                                                                          |
-|-------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commands    | External commands invoked from the Revit ribbon. Registered in the `Application` class                                                                                                               |
-| ViewModels  | Classes that implement properties and commands to which the view can bind data. More [details](https://learn.microsoft.com/en-us/dotnet/architecture/maui/mvvm).                                     |
-| Views       | Classes that are responsible for defining the structure, layout and appearance of what the user sees on the screen. More [details](https://learn.microsoft.com/en-us/dotnet/architecture/maui/mvvm). |
-| Resources   | Images, sounds, localisation files, etc.                                                                                                                                                             |
-| Logging     | Logging providers and levels. Applied by the `AddLoggingDefaults` method                                                                                                                             |
-| Diagnostics | Services that report failures of the running add-in                                                                                                                                                  |
-
-## Building
-
-We recommend JetBrains Rider as preferred IDE, since it has outstanding .NET support.
-If you don't have Rider installed, you can download it from [here](https://www.jetbrains.com/rider/).
-
-1. Open JetBrains Rider
-2. In the `Solutions Configuration` drop-down menu, select `Release.R27` or `Debug.R27`. Suffix `R27` means compiling for the Revit 2027.
-3. After the solution loads, you can build it by clicking on `Build -> Build Solution`.
-4. `Debug` button will start Revit add-in in the debug mode.
-
-   ![image](https://github.com/user-attachments/assets/d209d863-a6d5-43a9-83e1-5eeb2b9fddac)
-
-Also, you can use Visual Studio. If you don't have Visual Studio installed, download it from [here](https://visualstudio.microsoft.com/downloads/).
-
-1. Open Visual Studio
-2. In the `Solutions Configuration` drop-down menu, select `Release.R27` or `Debug.R27`. Suffix `R27` means compiling for the Revit 2027.
-3. After the solution loads, you can build it by clicking on `Build -> Build Solution`.
-
-### Building from the command line
-
-The `build` project builds the solution for every Revit version with [ModularPipelines](https://github.com/thomhurst/ModularPipelines).
-Run it from the `build` folder with a command:
-
-```shell
-cd build
-dotnet run -- compile
+```powershell
+dotnet build INDTeskTask.sln -c Debug.R22 -p:DeployAddin=false
+dotnet build INDTeskTask.sln -c Debug.R25 -p:DeployAddin=false
 ```
 
-The build has the following commands:
+Unit-тесты (логика без Revit):
 
-| Command   | Result                                                                    |
-|-----------|---------------------------------------------------------------------------|
-| `compile` | Compiles the solution for every Revit version.                            |
-| `test`    | Runs the tests for every Revit version.                                   |
-| `pack`    | Creates the MSI installers in the `output` folder.                        |
-
-To print the steps of a command without running them, add `--dry-run`, for example `dotnet run -- compile --dry-run`.
-The ModularPipelines [command line](https://modularpipelines.tomlonghurst.dev/docs/how-to/command-line) page lists the other options.
-
-In Rider, the `Compile` and `Pack` run configurations run the `compile` and `pack` commands without the terminal.
-
-## Publishing Releases
-
-Releases are managed by creating new [Git tags](https://git-scm.com/book/en/v2/Git-Basics-Tagging).
-A tag in Git used to capture a snapshot of the project at a particular point in time, with the ability to roll back to a previous version.
-
-The build system uses [GitVersion.Tool](https://gitversion.net/docs/) to automatically determine the Release version based on the Git history and tags.
-If a tag is present on the current commit, the version will match the tag. If no tag is specified, the tool automatically generates a release version based on the branch name and commit history.
-
-You can also specify a fixed version by setting the `Version` property in the `build/appsettings.json` file. This will override the version determined by GitVersion.Tool.
-
-Tags can follow the format `version` or `version-stage.n.date` for pre-releases, where:
-
-- **version** specifies the version of the release:
-    - `1.0.0`
-    - `2.3.0`
-- **stage** specifies the release stage:
-    - `alpha` - represents early iterations that may be unstable or incomplete.
-    - `beta` - represents a feature-complete version but may still contain some bugs.
-- **n** prerelease increment (optional):
-    - `1` - first alpha prerelease
-    - `2` - second alpha prerelease
-- **date** specifies the date of the pre-release (optional):
-    - `250101`
-    - `20250101`
-
-For example:
-
-| Stage   | Version                |
-|---------|------------------------|
-| Alpha   | 1.0.0-alpha            |
-| Alpha   | 1.0.0-alpha.1.20250101 |
-| Beta    | 1.0.0-beta.2.20250101  |
-| Release | 1.0.0                  |
-
-### Updating the Changelog
-
-Updating the changelog is optional. If you provide a changelog, the build system will use it for the release notes.
-If no entry is found for the current version, GitHub will automatically generate release notes based on your pull requests and commits.
-
-To update the changelog manually:
-
-1. Navigate to the solution root.
-2. Open the file **CHANGELOG.md**.
-3. Add a section for your version. The version separator is the `#` symbol.
-4. Specify the release number, for example `# 1.0.0` or `# 1.0.0 (2025-01-01)`. The heading must contain the version as a separate word: `# v1.0.0` doesn't match the version `1.0.0`.
-5. In the lines below, write a changelog for your version, style to your taste.
-6. Commit your changes.
-
-### Creating a new Release from the JetBrains Rider
-
-JetBrains provides a handy UI for creating a tag, it can be created in a few steps:
-
-1. Open JetBrains Rider.
-2. Navigate to the **Git** tab.
-3. Click **New Tag...** and create a new tag.
-
-   ![image](https://github.com/user-attachments/assets/19c11322-9f95-45e5-8fe6-defa36af59c4)
-
-4. Navigate to the **Git** panel.
-5. Expand the **Tags** section.
-6. Right-click on the newly created tag and select **Push to origin**.
-
-   ![image](https://github.com/user-attachments/assets/b2349264-dd76-4c21-b596-93110f1f16cb)
-
-   This process will trigger the Release workflow and create a new Release on GitHub.
-
-### Creating a new Release from the Terminal
-
-Alternatively, you can create and push tags using the terminal:
-
-1. Navigate to the repository root and open the terminal.
-2. Use the following command to create a new tag:
-   ```shell
-   git tag 'version'
-   ```
-
-   Replace `version` with the desired version, e.g., `1.0.0`.
-3. Push the newly created tag to the remote repository using the following command:
-   ```shell
-   git push origin 'version'
-   ```
-
-> [!NOTE]
-> The tag will reference your current commit, so verify you're on the correct branch and have fetched latest changes from remote first.
-
-### Creating a new Release on GitHub
-
-To create releases directly on GitHub:
-
-1. Navigate to the **Actions** section on the repository page.
-2. Select **Publish Release** workflow.
-3. Click **Run workflow** button.
-4. (Optional) Specify the release version. If not specified, the system will automatically determine the version based on your Git history.
-5. Click **Run**.
-
-   ![image](https://github.com/user-attachments/assets/088388c1-6055-4d21-8d22-70f047d8f104)
-
-## Compiling a solution on GitHub
-
-Pushing commits to the remote repository will start a pipeline compiling the solution for all specified Revit versions.
-That way, you can check if the plugin is compatible with different API versions without having to spend time building it locally.
-
-## Conditional compilation for a specific Revit version
-
-To write code compatible with different Revit versions, use the directives **#if**, **#elif**, **#else**, **#endif**.
-
-```c#
-#if REVIT2027
-    //Your code here
-#endif
+```powershell
+dotnet test tests/INDModule.Tests/INDModule.Tests.csproj -c Release
 ```
 
-To target a specific Revit version, set the solution configuration in your IDE interface to match that version.
-E.g., select the `Debug.R27` configuration for the Revit 2027 API.
+Ручная установка: скопируйте содержимое `source/INDApplication/bin/<Configuration>/publish/` (или результат DeployAddin) в `%AppData%\Autodesk\Revit\Addins\<год>\` так, чтобы рядом лежали `INDApplication.addin` и папка `INDApplication` с DLL.
 
-The project has available constants such as `REVIT2027`, `REVIT2027_OR_GREATER`.
-Create conditions, experiment to achieve the desired result.
+### Использование
 
-> [!NOTE]
-> For generating directives, a Revit MSBuild SDK is used.
-> You can find more detailed documentation about it here: [Revit MSBuild SDK](https://github.com/Nice3point/RevitTemplates/wiki/MsBuild-Sdk)
+1. Откройте окно с ленты. Повторный клик активирует уже открытое окно (одно на сеанс).
+2. Выберите категорию, шаблон (например `Д-{Уровень}-{N:000}`), порядок, допуск, начальный номер и охват.
+3. Таблица показывает ElementId, имя, уровень, текущее и новое значение; поиск фильтрует строки без учёта регистра.
+4. Конфликты подсвечиваются до записи. Политика по умолчанию — пропускать конфликтующие.
+5. **Применить** пишет изменения одной транзакцией и показывает сводку (в том числе пропуски и подавленные предупреждения).
 
-To support the latest APIs in legacy Revit versions:
+Настройки: `%APPDATA%\INDTeskTask\Numbering\settings.json`.  
+Журнал: `%APPDATA%\INDTeskTask\Numbering\Logs\numbering-yyyyMMdd.log` (14 дней).
 
-```c#
-#if REVIT2021_OR_GREATER
-    UnitUtils.ConvertFromInternalUnits(69, UnitTypeId.Millimeters);
-#else
-    UnitUtils.ConvertFromInternalUnits(69, DisplayUnitType.DUT_MILLIMETERS);
-#endif
+## Архитектура
+
+Слои разделены так, чтобы доменная логика и UI-состояние не зависели от Revit API.
+
+| Проект | Назначение |
+|--------|------------|
+| `INDModule.Core` | Домен: шаблоны, порядок, план нумерации, конфликты, план записи, настройки, порты (`IModelGateway`, `IActiveDocumentMonitor`, `ISettingsStore`) |
+| `INDModule.Presentation` | MVVM ViewModel'и и сервисы UI без WPF/Revit |
+| `INDModule` | Адаптеры Revit, WPF-окна, STA-хост окна, composition root (`NumberingModule`) |
+| `INDApplication` | Точка входа IExternalApplication, лента, команда |
+| `INDModule.Tests` | Unit-тесты Core/Presentation (TUnit, net8.0) |
+
+Ключевые паттерны:
+
+- **Ports & Adapters** — Core знает только интерфейсы модели; Revit реализует gateway, монитор документа, каталог категорий.
+- **Strategy** — пространственный порядок (`ISpatialOrderingStrategy`) и политика конфликтов (`IConflictPolicy`).
+- **Interpreter / Composite** — сегменты шаблона (`ITemplateSegment`) и фабрики токенов.
+- **Parameter Object** — `NumberingServices` связывает парсер, планировщик и детектор конфликтов для ViewModel.
+- **Pure DI** — зависимости собираются вручную в `NumberingModule` (без контейнера в процессе Revit).
+
+Окно живёт в **отдельном STA-потоке** со своим `Dispatcher`. Вызовы Revit API идут через `RevitApiDispatcher` (`ExternalEvent` + очередь). Owner главного окна Revit **не** задаётся: cross-thread owner склеивает input queue и снова замораживает UI вместе с Revit; вместо этого есть чекбокс «Поверх других окон».
+
+Документ сессии идентифицируется токеном `Guid` (`DocumentRegistry`). Монитор подписан на смену вида/документа и изменения модели; собственные транзакции с префиксом `Нумерация элементов: ` игнорируются.
+
+## Как добавить категорию
+
+Минимум изменений — **одна запись** в `RevitCategoryCatalog.Definitions`:
+
+```csharp
+new(
+    new CategoryDescriptor("floors", "Перекрытия", "Марка", "П-{Уровень}-{N:000}"),
+    BuiltInCategory.OST_Floors,
+    BuiltInParameter.ALL_MODEL_MARK)
 ```
 
-`#if REVIT2021_OR_GREATER` compiles a block of code for Revit versions 21, 22, 23 and greater.
+Что это даёт автоматически:
 
-To support removed APIs in newer versions of Revit, you can invert the constant:
+- пункт в выпадающем списке категорий;
+- чтение/запись нужного параметра;
+- шаблон и настройки категории в JSON по ключу `floors`;
+- работу таблицы, поиска, конфликтов и записи без правок ViewModel/XAML.
 
-```c#
-#if !REVIT2023_OR_GREATER
-    var builtinCategory = (BuiltInCategory) category.Id.IntegerValue;
-#endif
+Когда правок может быть больше:
+
+- нестандартное имя элемента — расширить `ElementSnapshotReader` / `NameParameter` у определения;
+- нестандартная точка для порядка — расширить `PositionResolver`;
+- категория без built-in параметра — ввести отдельный резолвер параметра (сейчас достаточно `BuiltInParameter`).
+
+UI и Core менять не нужно: они работают через `ICategoryCatalog` / `CategoryDescriptor`.
+
+## Решения: порядок, конфликты, настройки
+
+### Пространственный порядок
+
+**Выбрано: BandSweep** — полосы на плане с допуском.
+
+- **Ряды (сверху вниз):** ось полос = −Y, вдоль полосы = +X.
+- **Колонны (слева направо):** ось полос = +X, вдоль полосы = −Y.
+- Новая полоса начинается, когда отклонение от **первого** элемента текущей полосы больше допуска (не от предыдущего — иначе наклонная линия склеивает несколько рядов).
+- Ничьи — по `ElementId`. Уровни — по отметке; без уровня — в конце. Без положения — после размещённых своего уровня, по Id.
+- Точка элемента: `LocationPoint`; середина `LocationCurve`; иначе центр bounding box. Координаты в мм. Допуск по умолчанию **1000 мм**, максимум **100000**.
+
+**Отброшено:**
+
+- Чистая сортировка по X затем Y — не даёт «рядов» и чувствительна к шуму координат.
+- Кластеризация / k-means — избыточно для плагина, нестабильный порядок между запусками.
+- Сравнение допуска «с соседом по цепочке» — ломается на слегка наклонных рядах (есть unit-тест).
+
+### Конфликты
+
+Сравнение значений — `OrdinalIgnoreCase`. Текущие значения элементов **охвата** не участвуют в детекции (они будут перезаписаны).
+
+Типы:
+
+1. **OutOfScopeDuplicate** — номер уже есть у элемента вне охвата (приоритетный).
+2. **InScopeDuplicate** — один и тот же новый номер у нескольких элементов охвата.
+
+Политики:
+
+- **SkipConflicting** (по умолчанию) — конфликтующие не пишутся.
+- **WriteAnyway** — писать после подтверждения.
+
+Перед записью план пересчитывается по свежим значениям параметра. Если новое значение совпадает с текущим, элемент не трогаем (worksharing).
+
+**Отброшено:** авто-инкремент до свободного номера — скрывает намерение пользователя; жёсткий запрет «Применить» при любом конфликте — неудобно на больших выборках.
+
+### Настройки
+
+Файл `%APPDATA%\INDTeskTask\Numbering\settings.json` (`DataContractJsonSerializer`, атомарная запись через `.tmp` + `File.Replace`). Сохраняется при закрытии окна:
+
+- последняя категория, охват, политика конфликтов;
+- на категорию: шаблон, начальный номер, порядок, допуск.
+
+Перечисления — строками; неизвестные значения → defaults. Повреждённый файл переименовывается в `settings.broken-<timestamp>.json`.
+
+**Отброшено:** Extensible Storage в модели (настройки переезжают с файлом и мешают совместной работе); `user.config` / Registry (хуже переносимость и ручное редактирование).
+
+## Проверка и замеры
+
+### Автотесты
+
+`tests/INDModule.Tests` — **88** тестов (TUnit): шаблоны, порядок (в т.ч. наклонная линия), планировщик, конфликты, write plan, поиск, JSON-настройки, логгер, сценарии ViewModel на фейках gateway/monitor.
+
+```powershell
+dotnet test tests/INDModule.Tests/INDModule.Tests.csproj -c Release
 ```
 
-`#if !REVIT2023_OR_GREATER` compiles a block of code for Revit versions 22, 21, 20 and lower.
+Сборка решения проверена для **Debug.R22…R27** с `-p:DeployAddin=false` (0 ошибок).
 
-## Managing Supported Revit Versions
+### Производительность Core (без Revit)
 
-To extend or reduce the range of supported Revit API versions, you need to update the solution and project configurations.
+Медиана из 5 прогонов на сетке **10 000** элементов (`CorePipelineBenchmarks`, машина разработки):
 
-### Solution configurations
+| Операция | Время |
+|----------|------:|
+| Пространственный порядок | ~3 мс |
+| План + рендер шаблона | ~7 мс |
+| Поиск по полям снимка | ~2 мс |
+| Детекция конфликтов | ~14 мс |
+| Построение write plan | ~15 мс |
 
-Solution configurations determine which projects are built and how they are configured.
+UI не блокируется на этих шагах: окно на отдельном потоке, сетка с virtualization (`Recycling`). Запись в модель идёт через ExternalEvent с прогрессом; **полные замеры Apply внутри Revit на 10k элементов в этой среде не проводились** (нет автоматизированного стенда с Revit). Фактическое время Apply пишется в `ApplyReport` и в лог.
 
-To support multiple Revit versions:
+## Ограничения
 
-- Open the `.sln` file.
-- Add or remove configurations for each Revit version.
+- Порядок рассчитан для ортогональных планов; сильно повёрнутые виды / произвольная сетка могут требовать другого допуска или стратегии.
+- Не обрабатываются design options, связанные модели и элементы только для чтения группы как отдельные сценарии UI — такие элементы пропускаются с причиной в сводке.
+- При откате транзакции из‑за ошибки Revit часть «логических» пропусков in-scope может отличаться от уже показанного preview.
+- Два параллельных сеанса Revit на одном профиле: last-writer-wins для `settings.json`.
+- Окно без Owner не минимизируется вместе с Revit; для поверх остальных окон — чекбокс Topmost.
+- Family-документы и модель только для чтения нумеровать нельзя (проверка `DocumentInfo.CanBeNumbered`).
 
-Example:
+## Использование ИИ
 
-```text
-GlobalSection(SolutionConfigurationPlatforms) = preSolution
-    Debug.R25|Any CPU = Debug.R25|Any CPU
-    Debug.R26|Any CPU = Debug.R26|Any CPU
-    Debug.R27|Any CPU = Debug.R27|Any CPU
-    Release.R25|Any CPU = Release.R25|Any CPU
-    Release.R26|Any CPU = Release.R26|Any CPU
-    Release.R27|Any CPU = Release.R27|Any CPU
-EndGlobalSection
-```
+Задание реализовано с помощью ИИ-ассистента (Cursor / Composer) под управлением разработчика:
 
-For example `Debug.R27` is the Debug configuration for Revit 2027 version.
+- разбор PDF ТЗ, каркас слоёв, доменные алгоритмы, MVVM, Revit-адаптеры, WPF, тесты, README;
+- коммиты дробились по слоям (gitignore → scaffold → Core → Presentation → Revit → UI);
+- решения (BandSweep, STA-окно, JSON в AppData, Pure DI) принимались и сверялись с ТЗ человеком;
+- сборки R22–R27 и прогон тестов выполнялись локально; замечания компилятора и падающие тесты правились итеративно.
 
-> [!TIP]
-> If you are just ending maintenance for some version, removing the Solution configurations without modifying the Project configurations is enough.
-
-### Project configurations
-
-Project configurations define build conditions for specific versions.
-
-To add or remove support:
-
-- Open `.csproj` file
-- Add or remove configurations for Debug and Release builds.
-
-Example:
-
-```xml
-<PropertyGroup>
-    <Configurations>Debug.R25;Debug.R26;Debug.R27</Configurations>
-    <Configurations>$(Configurations);Release.R25;Release.R26;Release.R27</Configurations>
-</PropertyGroup>
-```
-
-> [!IMPORTANT]
-> Edit the `.csproj` file only manually, IDEs often break configurations.
-
-Revit MSBuild SDK automatically sets the required `TargetFramework` based on the `RevitVersion`, extracted from the solution configuration name.
-
-If you need to add support for an unreleased or unsupported version of Revit that the SDK doesn't yet know about, you can add a conditional block to specify the `TargetFramework` manually:
-
-```xml
-<PropertyGroup>
-    <TargetFramework Condition="$(RevitVersion) == '2027'">net10.0-windows7.0</TargetFramework>
-</PropertyGroup>
-```
-
-## API references
-
-To support CI/CD pipelines and build a project for Revit versions not installed on your computer, use Nuget packages.
-
-> [!NOTE]
-> Revit API dependencies are available in the [Revit.API](https://github.com/Nice3point/RevitApi) repository.
-
-The Nuget package version must include wildcards `Version="$(RevitVersion).*"` to automatically include adding a specific package version, depending on the selected solution configuration.
-
-```xml
-<ItemGroup>
-    <PackageReference Include="Nice3point.Revit.Api.RevitAPI" Version="$(RevitVersion).*"/>
-    <PackageReference Include="Nice3point.Revit.Api.RevitAPIUI" Version="$(RevitVersion).*"/>
-</ItemGroup>
-```
-
-## Learn More
-
-* You can explore more on the [RevitTemplates Wiki](https://github.com/Nice3point/RevitTemplates/wiki) page.
+ИИ не заменял ревью архитектуры и не запускал плагин внутри Revit в этой сессии — ручная проверка на модели остаётся за проверяющим.
