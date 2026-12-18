@@ -32,7 +32,7 @@ public sealed partial class CreateInstallerModule(
         var versioningResult = await context.GetModule<ResolveVersioningModule>();
         var versioning = versioningResult.Value;
 
-        var wixTarget = new FilePath(Projects.INDTeskTask.FullName);
+        var wixTarget = new FilePath(Projects.INDApplication.FullName);
         var wixInstaller = new FilePath(Projects.Installer.FullName);
 
         await context.Tools.DotNet.BuildAsync(new DotNetBuildOptions
