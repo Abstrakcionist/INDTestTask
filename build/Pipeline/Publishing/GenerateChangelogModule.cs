@@ -122,10 +122,21 @@ public sealed partial class GenerateChangelogModule(IOptions<PublishOptions> pub
     /// <summary>
     ///     Generates the release notes for the version by using the GitHub API.
     /// </summary>
+    /// <remarks>
+    ///     Outside GitHub Actions there is no <c>GITHUB_REPOSITORY_ID</c>; the step returns an empty body
+    ///     so local <c>pack publish</c> can continue and <see cref="PublishGithubModule"/> can still skip without a token.
+    /// </remarks>
     private static async Task<string> GenerateReleaseNotesAsync(IModuleContext context,
         ResolveVersioningResult versioning)
     {
-        var repositoryId = long.Parse(context.Tools.GitHub.EnvironmentVariables.RepositoryId!);
+        var repositoryIdValue = context.Tools.GitHub.EnvironmentVariables.RepositoryId;
+        if (string.IsNullOrWhiteSpace(repositoryIdValue))
+        {
+            LogGitHubEnvironmentUnavailable(context.Logger);
+            return string.Empty;
+        }
+
+        var repositoryId = long.Parse(repositoryIdValue);
         var previousTagName = versioning.PreviousRelease switch
         {
             ReleaseTag tag => tag.Name,
@@ -151,4 +162,8 @@ public sealed partial class GenerateChangelogModule(IOptions<PublishOptions> pub
     [LoggerMessage(LogLevel.Warning,
         "Changelog entry of version {Version} was not found; GitHub generates the release notes")]
     private static partial void LogChangelogEntryNotFound(ILogger logger, string version);
+
+    [LoggerMessage(LogLevel.Warning,
+        "GITHUB_REPOSITORY_ID is not set; skipping GitHub release notes generation")]
+    private static partial void LogGitHubEnvironmentUnavailable(ILogger logger);
 }
